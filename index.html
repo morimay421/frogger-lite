@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Frogger Lite</title>
+<style>
+:root{--ink:#eaf0ff;--muted:#8892c0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 700px at 50% -10%,#0c1f14,#08120c);padding:10px;text-align:center}
+h1{margin:0;font-size:clamp(20px,5vw,32px)}p{color:var(--muted);margin:2px;font-size:14px}
+canvas{border:2px solid #1c3a28;border-radius:12px;touch-action:none;max-width:96vw}
+</style></head><body>
+<h1>🐸 Frogger Lite</h1>
+<p>Reach the top! Arrow keys or swipe to hop. Avoid the cars.</p>
+<canvas id="c" width="380" height="460"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const CELL=46,COLS=Math.floor(c.width/CELL),ROWS=Math.floor(c.height/CELL);
+let fx,fy,rows,score,over,win,raf,best=+(localStorage.getItem('frogBest')||0);
+function reset(){fx=(COLS>>1);fy=ROWS-1;score=0;over=false;win=false;
+  rows=[];for(let r=1;r<ROWS-1;r++){const dir=r%2?1:-1;const speed=(0.4+Math.random()*0.8)*dir;
+    const cars=[];const n=1+((Math.random()*2)|0);for(let i=0;i<n;i++)cars.push(Math.random()*c.width);
+    rows.push({y:r,speed,cars});}
+}
+function loop(){
+  if(over)return;
+  for(const row of rows){for(let i=0;i<row.cars.length;i++){row.cars[i]+=row.speed;if(row.cars[i]>c.width+40)row.cars[i]=-40;if(row.cars[i]<-40)row.cars[i]=c.width+40;}}
+  // collision
+  const py=fy*CELL;const row=rows.find(r=>r.y===fy);
+  if(row){for(const cx of row.cars){if(Math.abs(cx-(fx*CELL+CELL/2))<34)return end(false);}}
+  draw();raf=requestAnimationFrame(loop);
+}
+function draw(){
+  for(let r=0;r<ROWS;r++){x.fillStyle=r===0?'#14532d':r===ROWS-1?'#1e3a24':(r%2?'#20232e':'#262a38');x.fillRect(0,r*CELL,c.width,CELL);}
+  x.font='30px serif';x.textAlign='center';
+  for(const row of rows)for(const cx of row.cars)x.fillText(row.speed>0?'🚗':'🚙',cx,row.y*CELL+34);
+  x.fillText('🏁',c.width/2,30);
+  x.fillText('🐸',fx*CELL+CELL/2,fy*CELL+34);
+  x.fillStyle='#fff';x.font='bold 16px Segoe UI';x.textAlign='left';x.fillText('Crossings: '+score,10,ROWS*CELL-14);
+}
+function hop(dx,dy){if(over)return;fx=Math.max(0,Math.min(COLS-1,fx+dx));fy=Math.max(0,Math.min(ROWS-1,fy+dy));
+  if(fy===0){score++;if(score>best){best=score;localStorage.setItem('frogBest',best);}fy=ROWS-1;}draw();}
+function end(){over=true;cancelAnimationFrame(raf);
+  x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,c.height/2-56,c.width,112);
+  x.fillStyle='#fff';x.textAlign='center';x.font='bold 26px Segoe UI';x.fillText('Splat! 🚗',c.width/2,c.height/2-6);
+  x.font='bold 15px Segoe UI';x.fillText(`Crossings ${score} · Best ${best}`,c.width/2,c.height/2+20);x.fillText('Tap to retry',c.width/2,c.height/2+42);}
+addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowUp'){e.preventDefault();hop(0,-1);}else if(k==='ArrowDown')hop(0,1);else if(k==='ArrowLeft')hop(-1,0);else if(k==='ArrowRight')hop(1,0);});
+let sx,sy;c.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+c.addEventListener('touchend',e=>{if(over){reset();loop();return;}if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)<20&&Math.abs(dy)<20)return;if(Math.abs(dx)>Math.abs(dy))hop(dx>0?1:-1,0);else hop(0,dy>0?1:-1);sx=null;});
+c.addEventListener('pointerdown',()=>{if(over){reset();loop();}});
+reset();loop();window.__READY__=true;
+</script></body></html>
